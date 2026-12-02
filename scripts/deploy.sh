@@ -70,7 +70,7 @@ cat <<PLAN
   1. рабочее дерево git чистое
   2. bash scripts/ci.sh
   3. bash db/scripts/migrate.sh        (Neon, DATABASE_URL_DIRECT: $([[ -n "$DATABASE_URL_DIRECT" ]] && echo задан || echo НЕ ЗАДАН))
-  4. npx vercel deploy --prod --yes
+  4. npx vercel deploy --prod --yes --env APP_VERSION=$short
   5. smoke: ${APP_URL:-<APP_URL не задан>}/api/health ждём version=$short, затем /api/health?deep=1 с db=ok (до ${SMOKE_TIMEOUT} с)
 PLAN
 
@@ -100,7 +100,8 @@ say "3/5 Миграции на Neon"
 DATABASE_URL_DIRECT="$DATABASE_URL_DIRECT" bash db/scripts/migrate.sh || die "миграции не применились. Каждая миграция идёт в своей транзакции: БД в состоянии до упавшей миграции, код на сайте не менялся"
 
 say "4/5 Деплой на Vercel"
-npx vercel deploy --prod --yes || die "vercel deploy завершился с ошибкой. Миграции уже применены, они совместимы с прежним кодом: сайт продолжает работать на старой версии"
+# Версию передаём явно: из рабочей копии git worktree CLI не читает git-метаданные, и VERCEL_GIT_COMMIT_SHA приходит пустой
+npx vercel deploy --prod --yes --env "APP_VERSION=$short" || die "vercel deploy завершился с ошибкой. Миграции уже применены, они совместимы с прежним кодом: сайт продолжает работать на старой версии"
 
 say "5/5 Smoke-проверка $APP_URL"
 rollback_hint() {
@@ -126,7 +127,7 @@ while :; do
         rollback_hint
         exit 1
     fi
-    echo "  версия на сайте «${seen:-нет ответа}», ждём $short…"
+    echo "  версия на сайте «${seen:-нет ответа}», ждём ${short}…"
     sleep 5
 done
 echo "  /api/health: version=$seen"

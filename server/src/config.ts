@@ -90,7 +90,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     nodeEnv: e.NODE_ENV,
     isProd,
-    version: env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? '1.0.0',
+    // APP_VERSION задаёт scripts/deploy.sh; пустая строка (деплой без git-метаданных) не должна стать версией
+    version: env.APP_VERSION || env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || '1.0.0',
     logLevel: e.LOG_LEVEL,
     databaseUrl: e.DATABASE_URL,
     poolMax: e.DB_POOL_MAX,

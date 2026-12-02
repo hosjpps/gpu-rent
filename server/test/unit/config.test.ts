@@ -71,6 +71,8 @@ describe('loadConfig', () => {
     expect(c.trustProxy).toBe(1);
     expect(c.version).toBe('abcdef1');
     expect(loadConfig(base).version).toBe('1.0.0');
+    expect(loadConfig({ ...base, VERCEL_GIT_COMMIT_SHA: '' }).version).toBe('1.0.0');
+    expect(loadConfig({ ...base, VERCEL_GIT_COMMIT_SHA: 'abcdef1234567890', APP_VERSION: '0dc532a' }).version).toBe('0dc532a');
   });
 
   it('лимиты частоты настраиваются через окружение', () => {
