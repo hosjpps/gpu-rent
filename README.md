@@ -26,6 +26,14 @@
 | 22 | Обеспечение безопасности веб-приложения и защита данных, хранящихся и передаваемых в сервисе GPU Rent | [reports/pr22.pdf](reports/pr22.pdf) | [pr22-bezopasnost.md](docs/reports/pr22-bezopasnost.md) |
 | 23 | Кэширование и оптимизация производительности веб-приложения: замеры, кэш CDN и браузера, оптимизация SQL и объёма передаваемых данных | [reports/pr23.pdf](reports/pr23.pdf) | [pr23-keshirovanie.md](docs/reports/pr23-keshirovanie.md) |
 | 24 | Паттерны проектирования и лучшие практики разработки в веб-приложении GPU Rent | [reports/pr24.pdf](reports/pr24.pdf) | [pr24-patterny.md](docs/reports/pr24-patterny.md) |
+| 25 | Тестирование веб-приложения GPU Rent: модульное, интеграционное и нагрузочное, анализ результатов и устранение дефектов | [reports/pr25.pdf](reports/pr25.pdf) | [pr25-testirovanie.md](docs/reports/pr25-testirovanie.md) |
+| 26 | Развёртывание веб-приложения и настройка серверной инфраструктуры: выбор хостинга, конфигурация Vercel и Neon, безопасность, мониторинг | [reports/pr26.pdf](reports/pr26.pdf) | [pr26-razvertyvanie.md](docs/reports/pr26-razvertyvanie.md) |
+| 27 | Непрерывная интеграция и непрерывная доставка (CI/CD) веб-приложения GPU Rent: локальный конвейер проверок, миграций, деплоя и smoke-проверки | [reports/pr27.pdf](reports/pr27.pdf) | [pr27-ci-cd.md](docs/reports/pr27-ci-cd.md) |
+| 28 | Мониторинг и логирование веб-приложения GPU Rent на Vercel и Neon | [reports/pr28.pdf](reports/pr28.pdf) | [pr28-monitoring.md](docs/reports/pr28-monitoring.md) |
+| 29 | Сбор и анализ данных о пользовательской активности GPU Rent как часть мониторинга и приватность этих данных | [reports/pr29.pdf](reports/pr29.pdf) | [pr29-aktivnost-monitoring.md](docs/reports/pr29-aktivnost-monitoring.md) |
+| 30 | Анализ пользовательской активности и сбор обратной связи в GPU Rent: форма отзывов, отчёты активности и итерационные улучшения | [reports/pr30.pdf](reports/pr30.pdf) | [pr30-obratnaya-svyaz.md](docs/reports/pr30-obratnaya-svyaz.md) |
+| 31 | Подведение итогов, часть 1. Систематизация знаний по курсу на примере проекта GPU Rent (вопросы 1–50 из 100) | [reports/pr31.pdf](reports/pr31.pdf) | [pr31-itogi-1.md](docs/reports/pr31-itogi-1.md) |
+| 32 | Подведение итогов, часть 2: ответы на вопросы 51–100 и итоги курса по проекту GPU Rent | [reports/pr32.pdf](reports/pr32.pdf) | [pr32-itogi-2.md](docs/reports/pr32-itogi-2.md) |
 
 ## Стек
 
