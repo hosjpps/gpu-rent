@@ -12,6 +12,8 @@
 # (по умолчанию http://localhost:5173). Чтобы частые прогоны не упирались в лимит регистраций, запускайте локальный сервер с
 # AUTH_REGISTER_IP_MAX=200 AUTH_LOGIN_IP_MAX=1000 (README, раздел «Тесты»).
 set -uo pipefail
+# CI работает только с локальным Postgres: адрес боевой БД из окружения не должен попасть в подготовку тестовых баз
+unset DATABASE_URL_DIRECT
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"

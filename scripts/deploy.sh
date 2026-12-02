@@ -51,7 +51,8 @@ DATABASE_URL_DIRECT="${DATABASE_URL_DIRECT:-$(secret DATABASE_URL_DIRECT)}"
 [[ -n "$DATABASE_URL_DIRECT" ]] || DATABASE_URL_DIRECT="$(secret NEON_DATABASE_URL_UNPOOLED)"
 APP_URL="${APP_URL:-$(secret APP_URL)}"
 APP_URL="${APP_URL%/}"
-export DATABASE_URL_DIRECT
+# Не экспортируем: адрес Neon получает только migrate.sh. Иначе db/scripts/* внутри CI (подготовка тестовой БД)
+# подключились бы к боевой Neon вместо локального Postgres — так и случилось на первом прогоне 02.12.2026.
 SMOKE_TIMEOUT="${SMOKE_TIMEOUT:-240}"
 
 for tool in git node npm npx curl psql; do
@@ -93,10 +94,10 @@ echo "  чисто"
 [[ -n "$APP_URL" ]] || die "не задан APP_URL (окружение или SECRETS_FILE): без него нечем проверить сайт"
 
 say "2/5 CI"
-bash scripts/ci.sh || die "CI не прошёл, деплой отменён (ничего не изменено)"
+env -u DATABASE_URL_DIRECT -u PGHOST -u PGPORT -u PGUSER -u PGPASSWORD -u PGDATABASE -u PGSSLMODE bash scripts/ci.sh || die "CI не прошёл, деплой отменён (ничего не изменено)"
 
 say "3/5 Миграции на Neon"
-bash db/scripts/migrate.sh || die "миграции не применились. Каждая миграция идёт в своей транзакции: БД в состоянии до упавшей миграции, код на сайте не менялся"
+DATABASE_URL_DIRECT="$DATABASE_URL_DIRECT" bash db/scripts/migrate.sh || die "миграции не применились. Каждая миграция идёт в своей транзакции: БД в состоянии до упавшей миграции, код на сайте не менялся"
 
 say "4/5 Деплой на Vercel"
 npx vercel deploy --prod --yes || die "vercel deploy завершился с ошибкой. Миграции уже применены, они совместимы с прежним кодом: сайт продолжает работать на старой версии"
