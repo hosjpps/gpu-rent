@@ -1,0 +1,25 @@
+@startuml pr25-defect-loop
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam roundcorner 6
+skinparam ArrowFontSize 12
+skinparam dpi 100
+
+title Цикл работы с дефектом
+
+start
+:Находка: сбой теста, замечание ревью,\nнеожиданный ответ при ручной проверке;
+:Воспроизведение: минимальный запрос\nили SQL-сценарий;
+if (Воспроизвелось?) then (нет)
+  :Находка отклонена,\nпричина записана;
+  stop
+else (да)
+endif
+:Регрессионный тест: unit,\nинтеграционный или SQL-проверка;
+:Правка кода, миграции или схемы;
+:Тест проходит;
+:Прогон набора затронутого уровня\n+ typecheck + сверка с openapi.yaml;
+:Коммит: правка и тест вместе,\nправка документации;
+stop
+@enduml

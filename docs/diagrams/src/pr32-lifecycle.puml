@@ -1,0 +1,34 @@
+@startuml pr32-lifecycle
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam roundcorner 6
+skinparam ArrowFontSize 12
+skinparam dpi 100
+
+title Жизненный цикл GPU Rent и отчёты курса
+
+rectangle "Требования\nи план\nП1, П2" as A
+rectangle "База данных\nП3, П4, П17" as B
+rectangle "Сервер и API\nП5, П18–П20" as C
+rectangle "Клиент и UI\nП6, П16, П21" as D
+rectangle "Безопасность,\nкэш, паттерны\nП8, П22–П24" as E
+rectangle "Тестирование\nП25" as F
+rectangle "Развёртывание\nП7, П26" as G
+rectangle "CI/CD\nП27" as H
+rectangle "Мониторинг\nП28" as I
+rectangle "Активность и\nобратная связь\nП29, П30" as J
+rectangle "Итоги\nП31, П32" as K
+
+A -right-> B
+B -right-> C
+C -right-> D
+D -right-> E
+E -down-> F
+F -left-> G
+G -left-> H
+H -left-> I
+I -left-> J
+J -down-> K
+K .up.> A : план следующей итерации
+@enduml

@@ -1,0 +1,40 @@
+@startuml pr28-monitoring
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam roundcorner 6
+skinparam ArrowFontSize 12
+left to right direction
+
+title Мониторинг и логи GPU Rent: что работает (сплошные линии) и что предложено (пунктир)
+
+actor "Пользователь\nи проверка health" as U
+package "Vercel Hobby (fra1)" {
+  node "CDN / Edge" as E
+  node "Функция api/index.ts\nExpress + pino" as F
+  database "Runtime Logs\n1 час" as RL
+  database "Observability\n12 часов" as OB
+  node "Cron: биллинг\nраз в сутки" as C
+}
+package "Neon Free" {
+  database "PostgreSQL\nstatement_timeout 15 с" as PG
+  database "Monitoring\nCPU, RAM, соединения: 1 сутки" as NM
+}
+package "Предложено" as P {
+  node "Log Drain (нужен Pro)\nили отправка из функции" as D
+  node "Better Stack / Loki\nхранение, поиск, алерты" as L
+  node "uptime.yml\n(в GitHub не опубликован)" as UP
+}
+
+U --> E : запрос
+E --> F : X-Request-Id = x-vercel-id
+F --> PG : withUser, запросы SQL
+F --> RL : JSON-строка 'request'\n(reqId, method, path, status, ms)
+E --> OB : метрики запросов
+C --> F : GET /api/internal/billing
+PG --> NM : метрики compute
+F ..> D : предложено
+D ..> L
+UP ..> F : /api/health?deep=1\nраз в час
+L ..> U : оповещение
+@enduml

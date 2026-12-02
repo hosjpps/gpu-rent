@@ -1,0 +1,33 @@
+@startuml pr25-test-levels
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam roundcorner 6
+skinparam ArrowFontSize 12
+skinparam dpi 100
+
+title Уровни тестирования GPU Rent и то, что каждый из них задействует
+
+rectangle "Нагрузочные: autocannon\nserver/test/load" as L
+rectangle "e2e: Playwright, 21 сценарий\nweb/e2e" as E
+rectangle "Интеграционные: vitest + supertest\n376 тестов, 20 файлов" as I
+rectangle "Модульные: vitest, проект unit\n195 тестов, 10 файлов" as U
+rectangle "SQL-тесты: psql\n15 файлов, 554 проверки\n(включая конкурентный тест)" as S
+
+rectangle "Браузер Chromium\n+ Vite или прод" as B
+rectangle "Express: createApp()\nmiddleware, маршруты, zod" as A
+rectangle "withUser: BEGIN +\nset_config(app.user_id, app.user_role)" as W
+database "PostgreSQL\nроль gpu_rent_web (LOGIN)\nRLS, функции, EXCLUDE" as D
+rectangle "Чистые функции: money, cursor,\nschemas, errors, webhook, password,\ntokens, csrfGuard, config" as P
+
+E --> B
+B --> A : HTTP
+L --> A : HTTP, 10 соединений
+I --> A : supertest\n(без сети)
+A --> W
+W --> D
+U --> P
+S --> D : psql, владелец\n+ SET ROLE
+note right of I : контракт: ответы\nсервера = web/src/api/types.ts
+note right of U : openapi.yaml =\nмаршруты Express
+@enduml

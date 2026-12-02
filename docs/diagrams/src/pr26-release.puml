@@ -1,0 +1,35 @@
+@startuml pr26-release
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam ArrowFontSize 12
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 230
+skinparam dpi 100
+hide footbox
+autonumber
+
+title Выпуск версии вручную: миграции, деплой, проверка
+
+actor "Разработчик" as D
+participant "Neon: direct\nendpoint" as N
+participant "Vercel CLI\nи сборка (iad1)" as V
+participant "Функция api/index\n(fra1)" as F
+participant "Neon: pooled\nendpoint" as P
+
+D -> N : migrate.sh --dry-run\n(список ещё не применённых миграций)
+D -> N : migrate.sh под neondb_owner\n(по одному файлу, ON_ERROR_STOP)
+N --> D : запись в schema_migrations\nили остановка на первой ошибке
+D -> V : vercel deploy --prod\n(файлы проекта загружаются на Vercel)
+V -> V : npm ci --prefix server;\nnpm run build (tsc, vite build)
+V -> F : публикация функции и статики,\nпереключение боевого адреса
+D -> F : curl /api/health\nверсия = хэш коммита
+F --> D : 200, status ok, version
+D -> F : curl /api/health?deep=1
+F -> P : SELECT 1; fn_last_billing_at()
+F --> D : db ok, lastBillingAt
+note over D, P
+Сбой после деплоя: откат на прежний деплой в панели Vercel (Instant Rollback);
+в этом проекте откат не выполнялся.
+end note
+@enduml
