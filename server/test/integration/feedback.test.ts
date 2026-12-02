@@ -71,6 +71,7 @@ describe('POST /api/feedback', () => {
     ['текст длиннее 2000', { message: 'я'.repeat(2001) }],
     ['страница без «/»', { page: 'settings' }],
     ['страница длиннее 200', { page: `/${'a'.repeat(200)}` }],
+    ['страница с переводом строки и разметкой', { page: '/x\n| *инъекция* |' }],
     ['браузер длиннее 300', { userAgent: 'a'.repeat(301) }],
     ['статус в теле', { status: 'done' }],
   ])('400 VALIDATION_ERROR: %s', async (_name, over) => {

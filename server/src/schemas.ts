@@ -145,7 +145,8 @@ export const feedbackBody = z
     rating: z.number().int().min(1).max(5).nullish(),
     message: z.string().trim().min(5, 'Не короче 5 символов').max(2000),
     // страницу и браузер заполняет клиент; на доверие не влияют, нужны для разбора отзыва
-    page: z.string().max(200).regex(/^\//, 'Путь страницы начинается с «/»').optional(),
+    // Только символы URL-пути: значение попадает в markdown-отчёты аналитики (db/analytics), переводы строк и разметка недопустимы
+    page: z.string().max(200).regex(/^\/[A-Za-z0-9\-._~\/%]*$/, 'Путь страницы — URL-путь, начинается с «/»').optional(),
     userAgent: z.string().max(300).optional(),
   })
   .strict();
