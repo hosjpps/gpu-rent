@@ -1026,6 +1026,14 @@ fieldset {
 .filters .field select {
   min-width: 240px;
 }
+/* выпадающий список в ячейке таблицы: по ширине самого длинного пункта, а не по ширине колонки */
+.cell-wide {
+  min-width: 260px;
+}
+.select-inline {
+  width: auto;
+  min-width: 150px;
+}
 .crumbs {
   margin-bottom: 10px;
 }

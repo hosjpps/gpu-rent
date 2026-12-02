@@ -13,6 +13,7 @@ import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { billingRoutes } from './routes/billing';
 import { docsRoutes } from './routes/docs';
+import { feedbackRoutes } from './routes/feedback';
 import { instanceRoutes } from './routes/instances';
 import { keyRoutes } from './routes/keys';
 import { paymentRoutes } from './routes/payments';
@@ -69,6 +70,7 @@ export function createApp(env: NodeJS.ProcessEnv = process.env, prebuilt?: Confi
   app.use('/api', volumeRoutes(config));
   app.use('/api', billingRoutes(config));
   app.use('/api', paymentRoutes(config));
+  app.use('/api', feedbackRoutes(config));
   app.use('/api/admin', adminRoutes(config));
 
   app.use('/api', (_req, _res, next) => next(notFound('Такого адреса в API нет', 'ROUTE_NOT_FOUND')));

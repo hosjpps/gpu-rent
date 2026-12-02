@@ -71,6 +71,8 @@ tags:
     description: Баланс, история операций, расходы.
   - name: Платежи
     description: Пополнение баланса. Вместо реальной ЮKassa работает демо-шлюз с подписанным уведомлением.
+  - name: Обратная связь
+    description: Отзывы пользователей о сервисе. Клиент видит только свои; разбирает их администратор.
   - name: Администрирование
     description: Только для роли `admin` (клиенту — `403 FORBIDDEN`). Изменяющие операции — только по cookie.
   - name: Служебные
@@ -1212,6 +1214,83 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  # ------------------------------------------------------------------ Обратная связь
+  /feedback:
+    get:
+      tags: [Обратная связь]
+      operationId: listMyFeedback
+      summary: Мои отзывы
+      description: Отзывы текущего пользователя, новые первыми, не больше 50.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Отзывы.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/CacheNoStore' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Feedback' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Обратная связь]
+      operationId: createFeedback
+      summary: Отправить отзыв
+      description: |
+        Создаёт отзыв от имени текущего пользователя со статусом `new`. Оценка необязательна. `page` и `userAgent`
+        заполняет клиент (путь страницы и браузер), они нужны администратору для разбора. Не более 5 отзывов
+        за сутки на пользователя (иначе `409 LIMIT_REACHED`).
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeaderCookie'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category, message]
+              additionalProperties: false
+              properties:
+                category: { $ref: '#/components/schemas/FeedbackCategory' }
+                rating:
+                  type: [integer, 'null']
+                  minimum: 1
+                  maximum: 5
+                  description: Оценка сервиса, 1–5. Можно не передавать.
+                message:
+                  type: string
+                  minLength: 5
+                  maxLength: 2000
+                  description: Текст отзыва; крайние пробелы отбрасываются.
+                page:
+                  type: string
+                  maxLength: 200
+                  description: Путь страницы, с которой отправлен отзыв; начинается с «/».
+                userAgent:
+                  type: string
+                  maxLength: 300
+                  description: Браузер пользователя (усечённый User-Agent).
+            example: { category: idea, rating: 4, message: Добавьте уведомление о низком балансе, page: /billing }
+      responses:
+        '201':
+          description: Отзыв создан.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/CacheNoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Feedback' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   # ------------------------------------------------------------------ Администрирование
   /admin/dashboard:
     get:
@@ -1577,6 +1656,77 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/feedback:
+    get:
+      tags: [Администрирование]
+      operationId: adminListFeedback
+      summary: Отзывы пользователей
+      description: Отзывы всех пользователей с email автора, новые первыми, не больше 100. Фильтры — по статусу и категории.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/FeedbackStatus' }
+        - name: category
+          in: query
+          schema: { $ref: '#/components/schemas/FeedbackCategory' }
+      responses:
+        '200':
+          description: Отзывы.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/CacheNoStore' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminFeedback' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/feedback/{id}/status:
+    post:
+      tags: [Администрирование]
+      operationId: adminSetFeedbackStatus
+      summary: Сменить статус отзыва
+      description: Только по cookie. Меняется только статус, текст и автор остаются прежними. Смена записывается в журнал аудита.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              additionalProperties: false
+              properties:
+                status: { $ref: '#/components/schemas/FeedbackStatus' }
+            example: { status: reviewed }
+      responses:
+        '200':
+          description: Статус отзыва.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/CacheNoStore' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status, changed]
+                properties:
+                  id: { type: integer }
+                  status: { $ref: '#/components/schemas/FeedbackStatus' }
+                  changed: { type: boolean, description: false — статус уже был таким. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ------------------------------------------------------------------ Служебные
   /health:
@@ -2376,6 +2526,41 @@ components:
           additionalProperties: true
         ip: { type: [string, 'null'] }
         createdAt: { type: string, format: date-time }
+
+    FeedbackCategory:
+      type: string
+      enum: [bug, idea, ux, billing, other]
+      description: Ошибка, идея, удобство интерфейса, оплата, другое.
+
+    FeedbackStatus:
+      type: string
+      enum: [new, reviewed, done]
+
+    Feedback:
+      type: object
+      required: [id, category, rating, message, page, status, createdAt]
+      properties:
+        id: { type: integer }
+        category: { $ref: '#/components/schemas/FeedbackCategory' }
+        rating: { type: [integer, 'null'], minimum: 1, maximum: 5 }
+        message: { type: string }
+        page: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/FeedbackStatus' }
+        createdAt: { type: string, format: date-time }
+
+    AdminFeedback:
+      allOf:
+        - $ref: '#/components/schemas/Feedback'
+        - type: object
+          required: [userAgent, author]
+          properties:
+            userAgent: { type: [string, 'null'] }
+            author:
+              type: object
+              required: [id, email]
+              properties:
+                id: { type: integer }
+                email: { type: string }
 
     Health:
       type: object

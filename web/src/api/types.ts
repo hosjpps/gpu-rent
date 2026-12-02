@@ -223,3 +223,29 @@ export interface AuditEntry {
   ip: string | null;
   createdAt: string;
 }
+
+export type FeedbackCategory = 'bug' | 'idea' | 'ux' | 'billing' | 'other';
+export type FeedbackStatus = 'new' | 'reviewed' | 'done';
+
+export interface Feedback {
+  id: number;
+  category: FeedbackCategory;
+  rating: number | null;
+  message: string;
+  page: string | null;
+  status: FeedbackStatus;
+  createdAt: string;
+}
+
+export interface AdminFeedback extends Feedback {
+  userAgent: string | null;
+  author: { id: number; email: string };
+}
+
+export interface NewFeedback {
+  category: FeedbackCategory;
+  rating?: number;
+  message: string;
+  page: string;
+  userAgent: string;
+}

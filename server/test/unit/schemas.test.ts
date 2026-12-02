@@ -9,6 +9,8 @@ import {
   createVolumeBody,
   decimalSchema,
   extendVolumeBody,
+  feedbackBody,
+  feedbackStatusBody,
   idParams,
   idSchema,
   limitSchema,
@@ -342,5 +344,36 @@ describe('тома, цены, узлы', () => {
     for (const s of ['online', 'maintenance', 'offline']) expect(ok(nodeStatusBody, { status: s })).toBe(true);
     expect(ok(nodeStatusBody, { status: 'broken' })).toBe(false);
     expect(ok(nodeStatusBody, {})).toBe(false);
+  });
+});
+
+describe('feedbackBody / feedbackStatusBody', () => {
+  const ok = { category: 'bug', message: 'Не открывается каталог' };
+
+  it('минимальный и полный отзыв проходят, текст обрезается', () => {
+    expect(parse(feedbackBody, ok)).toEqual(ok);
+    expect(parse(feedbackBody, { ...ok, message: '  abcde  ', rating: 5, page: '/billing', userAgent: 'UA' })).toEqual({
+      category: 'bug', message: 'abcde', rating: 5, page: '/billing', userAgent: 'UA',
+    });
+    expect(parse(feedbackBody, { ...ok, rating: null }).rating).toBeNull();
+  });
+
+  it.each([
+    ['категория', { category: 'x' }],
+    ['оценка 0', { rating: 0 }],
+    ['оценка 6', { rating: 6 }],
+    ['текст 4 символа', { message: 'abcd' }],
+    ['текст из пробелов', { message: '     ' }],
+    ['текст 2001', { message: 'a'.repeat(2001) }],
+    ['страница без слэша', { page: 'billing' }],
+    ['лишнее поле', { userId: 1 }],
+  ])('отвергает: %s', (_n, over) => {
+    expect(() => parse(feedbackBody, { ...ok, ...over })).toThrow(AppError);
+  });
+
+  it('статус — только из списка, лишние поля нельзя', () => {
+    expect(parse(feedbackStatusBody, { status: 'done' })).toEqual({ status: 'done' });
+    expect(() => parse(feedbackStatusBody, { status: 'closed' })).toThrow(AppError);
+    expect(() => parse(feedbackStatusBody, { status: 'new', x: 1 })).toThrow(AppError);
   });
 });

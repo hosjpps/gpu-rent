@@ -46,3 +46,11 @@ export function validateAmount(raw: string): string | null {
   if (n > 100_000) return 'Максимальная сумма за раз — 100 000 ₽';
   return null;
 }
+
+export function validateFeedback(message: string): string | null {
+  const v = message.trim();
+  if (!v) return 'Напишите, что хотите сообщить';
+  if (v.length < 5) return 'Не короче 5 символов';
+  if (v.length > 2000) return 'Не длиннее 2000 символов';
+  return null;
+}

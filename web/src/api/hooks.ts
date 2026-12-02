@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-query';
 import { api, ApiError } from './client';
 import type {
+  AdminFeedback,
   AdminPrice,
   AdminUser,
   ApiKey,
@@ -16,10 +17,14 @@ import type {
   Balance,
   CreatedApiKey,
   Dashboard,
+  Feedback,
+  FeedbackCategory,
+  FeedbackStatus,
   GpuOffer,
   InfraDatacenter,
   Instance,
   LaunchRequest,
+  NewFeedback,
   NewPrice,
   Page,
   Payment,
@@ -51,6 +56,8 @@ export const keys = {
   infra: ['admin', 'infrastructure'] as const,
   users: ['admin', 'users'] as const,
   audit: ['admin', 'audit'] as const,
+  feedback: ['feedback'] as const,
+  adminFeedback: ['admin', 'feedback'] as const,
 };
 
 // Каталог и цены меняются редко, поэтому свежими считаем 30 секунд (как s-maxage на CDN)
@@ -404,5 +411,38 @@ export function useAudit() {
     queryFn: ({ pageParam, signal }) => api.get<Page<AuditEntry>>('/admin/audit', { cursor: pageParam }, signal),
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+}
+
+// ---------------------------------------------------------------- обратная связь
+
+export function useMyFeedback() {
+  return useQuery({
+    queryKey: keys.feedback,
+    queryFn: ({ signal }) => api.get<Feedback[]>('/feedback', undefined, signal),
+  });
+}
+
+export function useCreateFeedback() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: NewFeedback) => api.post<Feedback>('/feedback', v),
+    onSuccess: () => Promise.all([keys.feedback, keys.adminFeedback].map((queryKey) => qc.invalidateQueries({ queryKey }))),
+  });
+}
+
+export function useAdminFeedback(filters: { status: FeedbackStatus | ''; category: FeedbackCategory | '' }) {
+  return useQuery({
+    queryKey: [...keys.adminFeedback, filters],
+    queryFn: ({ signal }) => api.get<AdminFeedback[]>('/admin/feedback', filters, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSetFeedbackStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number; status: FeedbackStatus }) => api.post(`/admin/feedback/${v.id}/status`, { status: v.status }),
+    onSuccess: () => Promise.all([keys.adminFeedback, keys.feedback, keys.audit].map((queryKey) => qc.invalidateQueries({ queryKey }))),
   });
 }

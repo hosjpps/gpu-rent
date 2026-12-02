@@ -94,3 +94,24 @@ export const NODE_STATUS_LABEL: Record<string, string> = {
   maintenance: 'Обслуживание',
   offline: 'Выключена',
 };
+
+export const FEEDBACK_CATEGORY_LABEL: Record<string, string> = {
+  bug: 'Ошибка',
+  idea: 'Идея',
+  ux: 'Удобство интерфейса',
+  billing: 'Оплата и баланс',
+  other: 'Другое',
+};
+
+export const FEEDBACK_STATUS_LABEL: Record<string, string> = {
+  new: 'Новый',
+  reviewed: 'Просмотрен',
+  done: 'Решён',
+};
+
+/** Класс значка статуса отзыва: новый — синий, просмотрен — нейтральный, решён — зелёный (без точки, поэтому без status-dot). */
+export const FEEDBACK_BADGE: Record<string, string> = {
+  new: 'badge badge-on_demand',
+  reviewed: 'badge badge-stopped',
+  done: 'badge badge-running',
+};

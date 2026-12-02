@@ -12,6 +12,7 @@ import { InstanceDetailPage } from './pages/InstanceDetailPage';
 import { VolumesPage } from './pages/VolumesPage';
 import { BillingPage } from './pages/BillingPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { FeedbackPage } from './pages/FeedbackPage';
 
 // Админка нужна одному пользователю из многих, поэтому грузим её отдельным чанком только по требованию
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
@@ -19,6 +20,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/DashboardPage'));
 const AdminPrices = lazy(() => import('./pages/admin/PricesPage'));
 const AdminInfrastructure = lazy(() => import('./pages/admin/InfrastructurePage'));
 const AdminUsers = lazy(() => import('./pages/admin/UsersPage'));
+const AdminFeedback = lazy(() => import('./pages/admin/FeedbackPage'));
 const AdminAudit = lazy(() => import('./pages/admin/AuditPage'));
 
 function NotFound() {
@@ -50,12 +52,14 @@ export function App() {
               <Route path="volumes" element={<VolumesPage />} />
               <Route path="billing" element={<BillingPage />} />
               <Route path="settings" element={<SettingsPage />} />
+              <Route path="feedback" element={<FeedbackPage />} />
               <Route element={<RequireAdmin />}>
                 <Route path="admin" element={<AdminLayout />}>
                   <Route index element={<AdminDashboard />} />
                   <Route path="prices" element={<AdminPrices />} />
                   <Route path="infrastructure" element={<AdminInfrastructure />} />
                   <Route path="users" element={<AdminUsers />} />
+                  <Route path="feedback" element={<AdminFeedback />} />
                   <Route path="audit" element={<AdminAudit />} />
                 </Route>
               </Route>

@@ -136,3 +136,17 @@ export const setPriceBody = z
   })
   .strict();
 export const nodeStatusBody = z.object({ status: z.enum(['online', 'maintenance', 'offline']) }).strict();
+
+export const feedbackCategorySchema = z.enum(['bug', 'idea', 'ux', 'billing', 'other']);
+export const feedbackStatusSchema = z.enum(['new', 'reviewed', 'done']);
+export const feedbackBody = z
+  .object({
+    category: feedbackCategorySchema,
+    rating: z.number().int().min(1).max(5).nullish(),
+    message: z.string().trim().min(5, 'Не короче 5 символов').max(2000),
+    // страницу и браузер заполняет клиент; на доверие не влияют, нужны для разбора отзыва
+    page: z.string().max(200).regex(/^\//, 'Путь страницы начинается с «/»').optional(),
+    userAgent: z.string().max(300).optional(),
+  })
+  .strict();
+export const feedbackStatusBody = z.object({ status: feedbackStatusSchema }).strict();

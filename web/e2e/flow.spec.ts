@@ -136,6 +136,33 @@ test.describe.serial('Клиент: от регистрации до истор�
     await shot(page, '06-settings-keys', { viewport: { width: 1280, height: 1600 } });
   });
 
+  test('обратная связь: отзыв отправляется и появляется в списке со статусом «Новый»', async () => {
+    await page.getByRole('link', { name: 'Обратная связь' }).click();
+    await expect(page.getByRole('heading', { name: 'Новый отзыв' })).toBeVisible();
+
+    // слишком короткий текст не уходит на сервер
+    await page.getByLabel('Сообщение').fill('abc');
+    await page.getByRole('button', { name: 'Отправить отзыв' }).click();
+    await expect(page.getByText('Не короче 5 символов')).toBeVisible();
+    await expect(page.getByText('Отзывов пока нет')).toBeVisible();
+
+    const message = `Хотелось бы уведомление о низком балансе ${instanceName}`;
+    await page.getByLabel('Категория').selectOption('idea');
+    await page.getByRole('button', { name: 'Оценка 4 из 5' }).click();
+    await expect(page.getByRole('button', { name: 'Оценка 4 из 5' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByLabel('Сообщение').fill(message);
+    await page.getByRole('button', { name: 'Отправить отзыв' }).click();
+
+    const row = page.getByTestId('my-feedback').locator('tbody tr').filter({ hasText: message });
+    await expect(row).toBeVisible();
+    await expect(row).toContainText('Идея');
+    await expect(row).toContainText('4 из 5');
+    await expect(row.getByText('Новый', { exact: true })).toBeVisible();
+    // форма очистилась
+    await expect(page.getByLabel('Сообщение')).toHaveValue('');
+    await shot(page, '17-feedback', { viewport: { width: 1280, height: 1000 } });
+  });
+
   test('история операций содержит пополнение', async () => {
     await page.getByRole('link', { name: 'Баланс', exact: true }).click();
     const table = page.getByTestId('tx-table');

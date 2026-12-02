@@ -10,6 +10,7 @@ import {
   IconLogin,
   IconLogout,
   IconMenu,
+  IconMessage,
   IconServer,
   IconSettings,
   IconShield,
@@ -22,9 +23,9 @@ function navClass({ isActive }: { isActive: boolean }) {
   return isActive ? 'nav-link active' : 'nav-link';
 }
 
-function NavItem({ to, end, icon, children }: { to: string; end?: boolean; icon: ReactNode; children: string }) {
+function NavItem({ to, end, icon, state, children }: { to: string; end?: boolean; icon: ReactNode; state?: unknown; children: string }) {
   return (
-    <NavLink to={to} end={end} className={navClass}>
+    <NavLink to={to} end={end} state={state} className={navClass}>
       <span className="nav-icon">{icon}</span>
       {children}
     </NavLink>
@@ -116,6 +117,10 @@ export function Layout() {
                 </NavItem>
                 <NavItem to="/settings" icon={<IconSettings />}>
                   Настройки
+                </NavItem>
+                {/* страница, с которой пришли, уходит вместе с отзывом: так видно, к чему он относится */}
+                <NavItem to="/feedback" icon={<IconMessage />} state={{ from: location.pathname }}>
+                  Обратная связь
                 </NavItem>
               </>
             )}

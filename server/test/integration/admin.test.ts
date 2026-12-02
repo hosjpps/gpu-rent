@@ -14,7 +14,7 @@ beforeAll(async () => {
 });
 afterAll(closeAll);
 
-const ADMIN_GET = ['/api/admin/dashboard', '/api/admin/prices', '/api/admin/prices/storage', '/api/admin/infrastructure', '/api/admin/users', '/api/admin/audit'];
+const ADMIN_GET = ['/api/admin/dashboard', '/api/admin/prices', '/api/admin/prices/storage', '/api/admin/infrastructure', '/api/admin/users', '/api/admin/audit', '/api/admin/feedback'];
 const ADMIN_POST: [string, object | undefined][] = [
   ['/api/admin/prices', { datacenterCode: 'MSK-1', gpuModel: 'RTX 4090', pricingType: 'spot', pricePerHour: 50 }],
   ['/api/admin/gpus/1/disable', undefined],
@@ -22,6 +22,7 @@ const ADMIN_POST: [string, object | undefined][] = [
   ['/api/admin/nodes/1/status', { status: 'maintenance' }],
   ['/api/admin/users/2/block', undefined],
   ['/api/admin/users/2/unblock', undefined],
+  ['/api/admin/feedback/1/status', { status: 'done' }],
 ];
 
 describe('доступ только для администратора', () => {

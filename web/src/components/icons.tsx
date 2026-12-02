@@ -187,6 +187,13 @@ export const IconInbox = (p: IconProps) => (
   </Svg>
 );
 
+export const IconMessage = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4.5 5.5A1.5 1.5 0 0 1 6 4h12a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 18 16H9.5L5 19.5V16h0a.5.5 0 0 1-.5-.5z" />
+    <path d="M8.5 8.5h7M8.5 11.5h4" />
+  </Svg>
+);
+
 export const IconArrowLeft = (p: IconProps) => (
   <Svg {...p}>
     <path d="M19 12H5M11 18l-6-6 6-6" />

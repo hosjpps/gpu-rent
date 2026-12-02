@@ -6,6 +6,7 @@ const LINKS = [
   { to: '/admin/prices', label: 'Цены' },
   { to: '/admin/infrastructure', label: 'Инфраструктура' },
   { to: '/admin/users', label: 'Пользователи' },
+  { to: '/admin/feedback', label: 'Отзывы' },
   { to: '/admin/audit', label: 'Журнал аудита' },
 ];
 

@@ -8,7 +8,9 @@ import { badRequest, conflict, notFound, sqlState } from '../errors';
 import { NO_STORE, iso, requireAdmin, requireSession, userCtx, wrap } from '../http';
 import { authenticate, requireUser } from '../auth/middleware';
 import { decodeCursor, encodeCursor } from '../cursor';
-import { idParams, idSchema, limitSchema, nodeStatusBody, parse, setPriceBody } from '../schemas';
+import { feedbackCategorySchema, feedbackStatusBody, feedbackStatusSchema, idParams, idSchema, limitSchema, nodeStatusBody, parse, setPriceBody } from '../schemas';
+import { FEEDBACK_COLUMNS, feedbackDto } from './feedback';
+import type { FeedbackRow } from './feedback';
 
 // ---- входные данные, которых нет в schemas.ts ----
 
@@ -21,6 +23,9 @@ const usersQuery = z.object({
 });
 const auditQuery = z.object({ cursor: z.string().max(200).optional(), limit: limitSchema });
 const auditCursor = z.object({ id: idSchema });
+const feedbackQuery = z.object({ status: feedbackStatusSchema.optional(), category: feedbackCategorySchema.optional() });
+
+const ADMIN_FEEDBACK_LIMIT = 100;
 
 const DAY_MS = 24 * 3600 * 1000;
 const MAX_PERIOD_DAYS = 366;
@@ -422,6 +427,47 @@ export function adminRoutes(config: Config): Router {
         })),
         nextCursor: r.rows.length > q.limit ? encodeCursor({ id: page[page.length - 1]!.id }) : null,
       });
+    }),
+  );
+
+  // ---------------------------------------------------------------- отзывы
+
+  // GET /api/admin/feedback?status=&category= — новые первыми, не больше ADMIN_FEEDBACK_LIMIT
+  router.get(
+    '/feedback',
+    wrap(async (req, res) => {
+      const q = parse(feedbackQuery, req.query);
+      const r = await withUser(userCtx(req), (c) =>
+        c.query<FeedbackRow & { user_id: number; email: string }>(
+          `SELECT f.id, f.category, f.rating, f.message, f.page, f.user_agent, f.status, f.created_at, f.user_id, u.email::text AS email
+           FROM feedback f JOIN users u ON u.id = f.user_id
+           WHERE ($1::text IS NULL OR f.status = $1) AND ($2::text IS NULL OR f.category = $2)
+           ORDER BY f.created_at DESC, f.id DESC LIMIT $3`,
+          [q.status ?? null, q.category ?? null, ADMIN_FEEDBACK_LIMIT],
+        ),
+      );
+      res.json(r.rows.map((f) => ({ ...feedbackDto(f), userAgent: f.user_agent, author: { id: f.user_id, email: f.email } })));
+    }),
+  );
+
+  // POST /api/admin/feedback/:id/status {status}
+  router.post(
+    '/feedback/:id/status',
+    requireSession,
+    wrap(async (req, res) => {
+      const { id } = parse(idParams, req.params);
+      const body = parse(feedbackStatusBody, req.body);
+      const result = await withUser(userCtx(req), async (c) => {
+        const cur = await c.query<{ status: string }>('SELECT status FROM feedback WHERE id = $1 FOR UPDATE', [id]);
+        if (!cur.rows[0]) throw notFound('Отзыв не найден');
+        const changed = cur.rows[0].status !== body.status;
+        if (changed) {
+          await c.query('UPDATE feedback SET status = $2 WHERE id = $1', [id, body.status]);
+          await writeAudit(c, 'feedback.status_changed', 'feedback', id, { from: cur.rows[0].status, to: body.status });
+        }
+        return { id, status: body.status, changed };
+      });
+      res.json(result);
     }),
   );
 

@@ -52,7 +52,9 @@ db/migrations/       SQL-миграции по порядку (NNNN_name.sql)
 db/seed/             seed.sql (~1,2 млн записей потребления) и компактный seed_demo.sql
 db/tests/            SQL-тесты и тест конкурентного доступа
 db/bench/            сценарии EXPLAIN ANALYZE, результаты — в db/bench/results/
+db/analytics/        запросы аналитики активности и run.sh, примеры отчётов — в db/analytics/results/
 db/scripts/          reset.sh, test.sh, bench.sh, скрипты для Neon
+scripts/             локальные CI и CD: ci.sh, deploy.sh
 tools/               вспомогательные инструменты
 reports/             готовые отчёты в PDF
 ```
@@ -127,6 +129,13 @@ npm --prefix web run e2e:screenshots           # то же, плюс снимк�
 - `uptime.yml` — раз в час проверяет `/api/health` и `/api/health?deep=1`; нужен `vars.APP_URL`;
 - `db-backup.yml` — раз в сутки `pg_dump` боевой БД с проверочным восстановлением в Postgres service; нужен `secrets.DATABASE_URL_DIRECT`. В артефакт (7 дней) дамп попадает только зашифрованным (`secrets.BACKUP_PASSPHRASE`): репозиторий публичный, артефакты видны любому вошедшему в GitHub.
 
+### Локальный CI/CD
+
+GitHub Actions выше требуют права `workflow` у токена, поэтому те же проверки доступны локально:
+
+- `bash scripts/ci.sh` — типы сервера и клиента, unit, интеграционные, SQL-тесты (`db/scripts/test.sh`, БД `PGDATABASE`, по умолчанию `gpu_rent`, миграции применены) и сборка клиента; шаги идут по порядку и останавливаются на первом провале, в конце итог со временем шагов, полный вывод — в `build/ci-<время>.log`. `--e2e` добавляет Playwright: нужны запущенные сервер и vite, `E2E_DEMO_PASSWORD` и `E2E_ADMIN_PASSWORD`.
+- `bash scripts/deploy.sh` — чистое дерево git, `scripts/ci.sh`, миграции на Neon (`db/scripts/migrate.sh`), `npx vercel deploy --prod --yes`, затем проверка сайта: `/api/health` должен вернуть `version` = первые 7 символов хэша HEAD, `/api/health?deep=1` — `db: ok`; при провале код 1 и подсказка про `npx vercel rollback`. `DATABASE_URL_DIRECT` и `APP_URL` берутся из окружения или из файла `SECRETS_FILE=путь` (читаются только эти ключи, значения не печатаются). `--dry-run` печатает план и проверяет окружение, ничего не меняя.
+
 ## База данных
 
 Нужен PostgreSQL 16 с расширениями `pgcrypto`, `btree_gist`, `citext` и пользователь с правами
@@ -150,3 +159,11 @@ bash db/scripts/bench.sh            # сценарии EXPLAIN ANALYZE → db/be
 - `usage_records` секционирована по месяцам (BRIN по времени, partition pruning);
 - изоляция клиентов — Row Level Security по контексту `app.user_id`;
 - секреты окружения инстансов — `pgp_sym_encrypt`, ключ передаётся приложением и в БД не хранится.
+
+## Обратная связь
+
+Пользователь отправляет отзыв на странице «Обратная связь» (категория, оценка 1–5, текст до 2000 символов; страница и браузер подставляются сами) и видит свои отзывы со статусом. Не более 5 отзывов в сутки на пользователя. Администратор разбирает их в «Админка → Отзывы»: фильтры по статусу и категории, статусы `new`, `reviewed`, `done`. Таблица `feedback` — миграция `0015_feedback.sql`, клиент видит только свои строки (RLS), статус меняет только администратор; роли аналитика доступно представление `v_feedback_masked` без текста и автора. API: `POST` и `GET /api/feedback`, `GET /api/admin/feedback`, `POST /api/admin/feedback/{id}/status` (описаны в `server/openapi.yaml`).
+
+## Аналитика активности
+
+`db/analytics/activity.sql` — именованные запросы на чтение: активные пользователи по дням и месяцам, длительность сеансов, устройства и браузеры по User-Agent, популярные действия по `audit_log`, воронка «регистрация → email → пополнение → первый запуск», модели GPU и дата-центры, сводка по отзывам. Отчёт в markdown: `PGDATABASE=gpu_rent bash db/analytics/run.sh [--days 30] [--note "текст"]`. Запускает владелец БД или суперпользователь (у роли аналитика нет доступа к `sessions` и `audit_log`); в отчёте только агрегаты. Примеры на синтетических данных — `db/analytics/results/`.
