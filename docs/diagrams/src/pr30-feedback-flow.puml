@@ -1,0 +1,37 @@
+@startuml pr30-feedback-flow
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam roundcorner 6
+skinparam ArrowFontSize 12
+left to right direction
+
+title Путь отзыва и доступ к нему по ролям
+
+actor "Клиент" as C
+actor "Администратор" as A
+actor "Аналитик" as AN
+package "Express (routes/feedback.ts, admin.ts)" as S {
+  node "POST /api/feedback\nлимит 5 в сутки,\nzod: текст 5–2000, оценка 1–5" as P
+  node "GET /api/feedback\nтолько свои, до 50" as G
+  node "GET /api/admin/feedback\nфильтры, до 100" as AG
+  node "POST /api/admin/feedback/:id/status\nnew / reviewed / done" as AS
+}
+package "PostgreSQL (миграция 0015)" as D {
+  database "feedback\nCHECK, RLS" as F
+  database "audit_log\nкатегория и оценка,\nбез текста" as L
+  database "v_feedback_masked\nбез текста и автора" as V
+}
+C --> P : отзыв
+C --> G
+P --> F : INSERT (user_id из сессии)
+P --> L : feedback.create
+G --> F : SELECT (RLS: свои)
+A --> AG
+A --> AS
+AG --> F : SELECT (RLS: все)
+AS --> F : UPDATE только status
+AS --> L : feedback.status_changed
+F --> V
+AN --> V : только SELECT
+@enduml

@@ -1,0 +1,26 @@
+@startuml pr30-iteration-loop
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam roundcorner 6
+skinparam ArrowFontSize 12
+skinparam dpi 100
+
+title Цикл итерации по обратной связи
+
+start
+:Источники: форма /feedback, замечания ревью,\nнаблюдения владельца, отчёт db/analytics;
+:Разбор: администратор ставит статус\nnew → reviewed;
+if (Подтверждается воспроизведением\nили данными?) then (нет)
+  :Остаётся reviewed,\nпричина записана;
+  stop
+else (да)
+endif
+:Решение: что менять и как проверить;
+:Правка + тест + обновление openapi.yaml;
+:Коммит и прогон scripts/ci.sh;
+:Выкладка (scripts/deploy.sh);
+:Статус done;
+:Повторный отчёт аналитики:\nизменились ли показатели;
+stop
+@enduml

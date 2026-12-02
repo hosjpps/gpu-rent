@@ -1,0 +1,32 @@
+@startuml pr27-smoke
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam roundcorner 6
+skinparam ArrowFontSize 12
+skinparam sequenceMessageAlign center
+skinparam dpi 100
+
+title Деплой и smoke-проверка: что происходит после vercel deploy
+
+actor "Разработчик" as D
+participant "deploy.sh" as S
+database "Neon\n(production)" as N
+participant "Vercel CLI" as V
+participant "Сайт\n/api/health" as A
+
+D -> S : SECRETS_FILE=... deploy.sh
+S -> S : short = первые 7 символов HEAD
+S -> N : migrate.sh (прямой endpoint)
+N --> S : применены только новые миграции
+S -> V : vercel deploy для production
+V --> S : деплой Ready
+loop до SMOKE_TIMEOUT (240 с), пауза 5 с
+  S -> A : GET /api/health
+  A --> S : {"version": "..."}
+end
+note right of S : version == short?\nнет по таймауту: код 1 и подсказка отката
+S -> A : GET /api/health?deep=1
+A --> S : 200, db = ok
+S --> D : Готово: short развёрнут
+@enduml

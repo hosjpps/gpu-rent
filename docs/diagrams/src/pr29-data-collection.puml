@@ -1,0 +1,43 @@
+@startuml pr29-data-collection
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam roundcorner 6
+skinparam ArrowFontSize 12
+left to right direction
+
+title Сбор данных об активности GPU Rent: источники, хранение и доступ
+
+actor "Пользователь\n(браузер, клиент API)" as U
+package "Приложение (Vercel, Express)" {
+  node "Вход, запросы\nс cookie сеанса" as A
+  node "Действия: инстансы,\nплатежи, ключи, отзывы" as B
+  node "Логгер pino\nстрока 'request'" as L
+}
+package "PostgreSQL (Neon)" {
+  database "sessions\nuser_agent, created_at,\nlast_seen_at" as S
+  database "audit_log\naction, actor, details" as AU
+  database "instances, payments,\nusage_records" as IP
+  database "feedback\nоценка, текст, страница" as F
+  database "v_feedback_masked\nбез текста и автора" as VM
+}
+node "Runtime Logs Vercel\n1 час" as RL
+actor "Владелец БД\nactivity.sql + run.sh" as O
+actor "Аналитик\n(gpu_rent_analyst)" as AN
+
+U --> A
+U --> B
+A --> S : вход, продление не чаще\nраза в 10 минут
+A --> L
+L --> RL
+B --> AU
+B --> IP
+B --> F
+F --> VM
+O --> S : агрегаты по\nустройствам и сеансам
+O --> AU
+O --> IP
+O --> F
+AN --> VM : только чтение
+AN -[#grey,dashed]-> S : отказ 42501
+@enduml

@@ -1,0 +1,46 @@
+@startuml pr27-pipeline
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam roundcorner 6
+skinparam ArrowFontSize 12
+skinparam nodesep 22
+skinparam ranksep 28
+skinparam dpi 100
+
+title Конвейер GPU Rent: CI (scripts/ci.sh) и CD (scripts/deploy.sh)
+
+start
+:Коммит в main;
+partition "CD: deploy.sh, шаг 1" {
+  if (git status --porcelain пуст?) then (да)
+  else (нет)
+    :Стоп: деплой только\nзакоммиченного;
+    stop
+  endif
+}
+partition "CI: ci.sh (76 с на прогоне 02.12.2026)" {
+  :1. Типы сервера, tsc strict (4 с);
+  :2. Типы клиента, tsc (7 с);
+  :3. Unit-тесты: 205 (3 с);
+  :4. Интеграционные: 414, PostgreSQL 16 (29 с);
+  :5. SQL-тесты: 16 файлов, 592 проверки (24 с);
+  :6. Сборка клиента, отчёт о размерах (9 с);
+  if (все шаги ok?) then (да)
+  else (нет)
+    :CI: ПРОВАЛ, остальные шаги\nпропущены, хвост лога на экране,\nполный лог в build/ci-*.log;
+    stop
+  endif
+}
+partition "CD: deploy.sh, шаги 3-5" {
+  :3. migrate.sh на Neon\n(только новые миграции, каждая в транзакции);
+  :4. vercel deploy --prod;
+  :5. Smoke: ждём version = хэш HEAD,\nзатем /api/health?deep=1, db=ok;
+  if (smoke пройден?) then (да)
+    :Готово: версия развёрнута;
+  else (нет)
+    :Код 1 и подсказка:\nvercel logs, vercel rollback\n(миграции не откатываются);
+  endif
+}
+stop
+@enduml
